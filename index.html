@@ -130,7 +130,6 @@
   </details>
   <div class="opts">
     <span><span data-en="Season:">Сезон:</span> <select id="from" class="season"></select></span>
-    <label><input type="checkbox" id="showcalib"> <span data-en="show rating during calibration">показувати рейтинг під час калібрування</span></label>
     <span id="rules"></span>
   </div>
   </div>
@@ -263,7 +262,7 @@ async function loadPlayer(accId, season) {
 function fmtDate(ts) { return new Date(ts * 1000).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' }); }
 
 function card(p, color) {
-  const r = p.res, show = r.calibrated || $('showcalib').checked;
+  const r = p.res, show = r.calibrated;
   const pct = Math.min(100, Math.round(r.games / CFG.PLACEMENT * 100));
   const last10 = r.history.filter(h => h.match).slice(-10).reverse();
   let note = '';
@@ -454,7 +453,7 @@ async function loadLeaderboard() {
   await loadHeroes();
   const rows = (await Promise.all(LEADERBOARD.map(id => loadPlayer(String(id), season).catch(() => null)))).filter(Boolean);
   rows.sort((a, b) => (b.res.calibrated - a.res.calibrated) || (b.res.rating - a.res.rating) || (b.res.games - a.res.games));
-  const showAll = $('showcalib').checked;
+  const showAll = false;
   box.innerHTML = `<div class="hist lb"><h3>${T('Таблиця лідерів', 'Leaderboard')}</h3><table>
     <tr><th>#</th><th>${T('Гравець', 'Player')}</th><th>${T('Рейтинг', 'Rating')}</th><th>W / L</th><th class="hide-m">${T('Вінрейт', 'Win rate')}</th><th class="hide-m">${T('Остання гра AD', 'Last AD game')}</th></tr>` +
     rows.map((p, i) => {
@@ -508,7 +507,6 @@ function showView(v) {
   $('ac').addEventListener('mousedown', e => { const it = e.target.closest('.ac-item'); if (it) { e.preventDefault(); pickAc(+it.dataset.i); } });
   document.addEventListener('click', e => { if (!e.target.closest('.ac-wrap')) closeAc(); });
   $('refresh').addEventListener('click', refreshMatches);
-  $('showcalib').addEventListener('change', () => { if ($('ids').value) run(); lbLoaded = false; });
   $('from').addEventListener('change', () => { $('from-lb').value = $('from').value; lbLoaded = false; if ($('ids').value) run(); });
   if ($('ids').value) run();
   if (p.get('view') === 'lb') showView('lb');
