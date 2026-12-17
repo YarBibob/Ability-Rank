@@ -19,14 +19,18 @@
   .nav { display:block; width:100%; text-align:left; margin-bottom:8px; background:transparent; color:var(--mut); border:1px solid transparent; font-weight:600; }
   .nav:hover { color:var(--txt); filter:none; border-color:var(--line); }
   .nav.on { background:#e8b04a1f; color:var(--acc); border-color:#e8b04a55; }
+  .lang { position:absolute; bottom:18px; left:0; right:0; text-align:center; font-size:12px; color:var(--mut); }
+  .lang a { color:var(--mut); text-decoration:none; padding:2px 4px; } .lang a.on { color:var(--acc); font-weight:700; }
   .view { display:none; } .view.on { display:block; }
   .lb-opts { color:var(--mut); font-size:13px; margin:-4px 0 12px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+  select.season { background:#0e1118; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:4px 8px; color-scheme:dark; font:inherit; }
   .lb-opts input[type=date] { background:#0e1118; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:4px 8px; color-scheme:dark; }
   @media (max-width:760px) {
     .wrap { padding:76px 12px 60px; }
     .side { bottom:auto; width:100%; height:58px; padding:9px 10px; display:flex; gap:8px; align-items:center; border-right:0; border-bottom:1px solid var(--line); }
     .side .logo { display:none; }
     .nav { margin:0; flex:1; text-align:center; padding:9px 8px; }
+    .lang { position:static; flex:none; }
   }
   header { text-align:center; margin-bottom:26px; }
   h1 { font-family:Cinzel,serif; font-size:clamp(28px,5vw,42px); margin:0; letter-spacing:.04em;
@@ -91,27 +95,33 @@
 <body>
 <nav class="side">
   <div class="logo">AD Rating</div>
-  <button type="button" class="nav on" data-view="search">🔍 Пошук</button>
-  <button type="button" class="nav" data-view="lb">🏆 Таблиця лідерів</button>
+  <button type="button" class="nav on" data-view="search" data-en="🔍 Search">🔍 Пошук</button>
+  <button type="button" class="nav" data-view="lb" data-en="🏆 Leaderboard">🏆 Таблиця лідерів</button>
+  <div class="lang"><a href="#" data-l="uk">UA</a> · <a href="#" data-l="en">EN</a></div>
 </nav>
 <div class="wrap">
   <header>
     <h1>Ability Draft Rating</h1>
-    <div class="sub">Рейтинг з історії матчів Ability Draft · дані OpenDota · без акаунтів</div>
+    <div class="sub" data-en="Rating from your Ability Draft match history · OpenDota data · no accounts">Рейтинг з історії матчів Ability Draft · дані OpenDota · без акаунтів</div>
   </header>
   <section class="view on" id="view-search">
   <div class="search">
 
   <form id="f">
     <div class="ac-wrap">
-      <input type="text" id="ids" placeholder="Нік, Dota ID або посилання на Steam" autocomplete="off" spellcheck="false">
+      <input type="text" id="ids" placeholder="Нік, Dota ID або посилання на Steam" data-en-ph="Nickname, Dota ID or Steam profile link" autocomplete="off" spellcheck="false">
       <div class="ac" id="ac"></div>
     </div>
-    <button type="submit" id="go">Показати</button>
-    <button type="button" class="ghost" id="refresh" title="Попросити OpenDota підтягнути свіжі матчі">Оновити матчі</button>
+    <button type="submit" id="go" data-en="Show">Показати</button>
+    <button type="button" class="ghost" id="refresh" title="Попросити OpenDota підтягнути свіжі матчі" data-en="Refresh matches" data-en-title="Ask OpenDota to fetch new matches">Оновити матчі</button>
   </form>
-  <details class="msg" style="margin:12px 0 0;background:#0e1118"><summary style="cursor:pointer">Нік чи ID: що вписувати?</summary>
-    <div style="margin-top:8px">Почни вводити <b>нік</b>, і під полем з'явиться список гравців: обери себе за аватаркою. Ще підходить:
+  <details class="msg" style="margin:12px 0 0;background:#0e1118"><summary style="cursor:pointer" data-en="Nickname or ID: what to enter?">Нік чи ID: що вписувати?</summary>
+    <div style="margin-top:8px" data-en="Start typing a <b>nickname</b> and a list of players appears below the field: pick yourself by the avatar. You can also use:
+    <ul style='margin:6px 0 0 18px;padding:0'>
+      <li><b>Friend ID</b>: open your profile in Dota 2, it's the number under your name (≈9 digits).</li>
+      <li>The number in <code>dotabuff.com/players/<b>12345678</b></code> or <code>opendota.com/players/<b>12345678</b></code>.</li>
+      <li>A <b>Steam profile link</b> like <code>steamcommunity.com/profiles/7656119…</code> or the SteamID64 itself.</li>
+    </ul>Links like <code>steamcommunity.com/id/nick</code> (a word instead of a number) aren't supported yet: enter your nickname or Friend ID instead.">Почни вводити <b>нік</b>, і під полем з'явиться список гравців: обери себе за аватаркою. Ще підходить:
     <ul style="margin:6px 0 0 18px;padding:0">
       <li><b>Friend ID</b>: у Dota 2 відкрий свій профіль, число під ніком (≈9 цифр).</li>
       <li>Число в адресі <code>dotabuff.com/players/<b>12345678</b></code> або <code>opendota.com/players/<b>12345678</b></code>.</li>
@@ -119,8 +129,8 @@
     </ul>Посилання виду <code>steamcommunity.com/id/nick</code> (зі словом замість числа) поки не підтримується: введи нік або Friend ID з гри.</div>
   </details>
   <div class="opts">
-    <span>Сезон від: <input type="date" id="from"></span>
-    <label><input type="checkbox" id="showcalib"> показувати рейтинг під час калібрування</label>
+    <span><span data-en="Season:">Сезон:</span> <select id="from" class="season"></select></span>
+    <label><input type="checkbox" id="showcalib"> <span data-en="show rating during calibration">показувати рейтинг під час калібрування</span></label>
     <span id="rules"></span>
   </div>
   </div>
@@ -130,13 +140,13 @@
 
   <section class="view" id="view-lb">
     <div class="lb-opts">
-      <span>Сезон від: <input type="date" id="from-lb"></span>
+      <span><span data-en="Season:">Сезон:</span> <select id="from-lb" class="season"></select></span>
       <span id="rules-lb"></span>
     </div>
     <div id="lb"></div>
   </section>
 
-  <footer>
+  <footer data-en="Required in Dota 2: Settings → Options → Social → «Expose Public Match Data». A new match shows up once OpenDota picks it up (the «Refresh matches» button speeds this up).">
     Потрібно увімкнути в Dota 2: Налаштування → Параметри → Соціальні → «Expose Public Match Data». Новий матч з'являється після того, як його підхопить OpenDota (кнопка «Оновити матчі» пришвидшує).
   </footer>
 </div>
@@ -159,9 +169,9 @@ function isWin(m) {
   return radiant === !!m.radiant_win;
 }
 
-function compute(matches, fromTs, cfg = CFG) {
+function compute(matches, fromTs, cfg = CFG, toTs = Infinity) {
   const list = matches
-    .filter(m => m.game_mode === cfg.MODE && m.start_time >= fromTs)
+    .filter(m => m.game_mode === cfg.MODE && m.start_time >= fromTs && m.start_time < toTs)
     .sort((a, b) => a.start_time - b.start_time);
   let rating = cfg.START, wins = 0, losses = 0;
   const history = [{ n: 0, rating, match: null, win: null }];
@@ -177,18 +187,39 @@ function compute(matches, fromTs, cfg = CFG) {
 // CORE-END
 
 /* ================= UI ================= */
+const LANG = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'uk') { localStorage.setItem('lang', q); return q; } const s = localStorage.getItem('lang'); if (s) return s; } catch {} return /^(uk|ru)/i.test(navigator.language || '') ? 'uk' : 'en'; })();
+const EN = LANG === 'en';
+const T = (uk, en) => EN ? en : uk;
+const LOC = EN ? 'en-GB' : 'uk-UA';
 const API = 'https://api.opendota.com/api';
 const COLORS = ['#f5a524', '#4cc3ff', '#c78bff', '#3ecf8e'];
 const $ = id => document.getElementById(id);
 let heroes = null;
 
 function dateToTs(s) { return Math.floor(new Date(s + 'T00:00:00').getTime() / 1000); }
+// Сезон = пів року: 1 серпня – 31 січня, 1 лютого – 31 липня. Перший сезон — з 1 серпня 2026.
+const FIRST_SEASON = { y: 2026, m: 7 }; // місяць з 0: 7 = серпень
+function seasonList() {
+  const out = []; let y = FIRST_SEASON.y, m = FIRST_SEASON.m, n = 1;
+  while (new Date(y, m, 1) <= new Date()) {
+    const start = new Date(y, m, 1), end = new Date(y, m + 6, 1);
+    out.push({ n, start, end, fromTs: start.getTime() / 1000, toTs: end.getTime() / 1000 });
+    m += 6; if (m > 11) { m -= 12; y++; } n++;
+  }
+  return out;
+}
+const SEASONS = seasonList();
+function curSeason() { return SEASONS.find(x => String(x.n) === $('from').value) || SEASONS[SEASONS.length - 1]; }
+function seasonLabel(x) {
+  const f = d => d.toLocaleDateString(LOC, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${T('Сезон', 'Season')} ${x.n}: ${f(x.start)} – ${f(new Date(x.end - 864e5))}`;
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);
-  if (r.status === 429) throw new Error('OpenDota: забагато запитів, зачекай хвилину і спробуй ще раз.');
-  if (!r.ok) throw new Error('OpenDota відповів помилкою ' + r.status);
+  if (r.status === 429) throw new Error(T('OpenDota: забагато запитів, зачекай хвилину і спробуй ще раз.', 'OpenDota: too many requests, wait a minute and try again.'));
+  if (!r.ok) throw new Error(T('OpenDota відповів помилкою ', 'OpenDota returned error ') + r.status);
   return r.json();
 }
 
@@ -210,7 +241,7 @@ function heroCell(id) {
   return `<img src="${img}" alt="" onerror="this.style.display='none'">${esc(h.localized_name)}`;
 }
 
-async function loadPlayer(accId, fromTs) {
+async function loadPlayer(accId, season) {
   const [profile, matches] = await Promise.all([
     getJSON(`${API}/players/${accId}`).catch(() => null),
     getJSON(`${API}/players/${accId}/matches?game_mode=${CFG.MODE}&significant=0&limit=500`)
@@ -226,33 +257,33 @@ async function loadPlayer(accId, fromTs) {
     if (!anyMatches) { refreshed = true; fetch(`${API}/players/${accId}/refresh`, { method: 'POST' }).catch(() => {}); }
   }
   return { anyMatches, refreshed, accId, name: (pr && pr.personaname) || ('ID ' + accId), avatar: pr && pr.avatarmedium,
-           found: !!pr, totalAD: ad.length, lastTs, res: compute(matches, fromTs) };
+           found: !!pr, totalAD: ad.length, lastTs, res: compute(matches, season.fromTs, CFG, season.toTs) };
 }
 
-function fmtDate(ts) { return new Date(ts * 1000).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' }); }
+function fmtDate(ts) { return new Date(ts * 1000).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' }); }
 
 function card(p, color) {
   const r = p.res, show = r.calibrated || $('showcalib').checked;
   const pct = Math.min(100, Math.round(r.games / CFG.PLACEMENT * 100));
   const last10 = r.history.filter(h => h.match).slice(-10).reverse();
   let note = '';
-  if (!p.found) note = 'Профіль з таким ID не знайдено. Перевір число (потрібен Friend ID або SteamID64).';
-  else if (!p.anyMatches) note = 'OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Expose Public Match Data» (Налаштування → Параметри → вкладка «Соціальні»). Увімкни, зіграй матч і натисни «Оновити матчі».';
-  else if (!p.totalAD) note = 'У OpenDota є матчі цього гравця, але жодного в режимі Ability Draft.';
-  else if (!r.games) note = `У вибраному періоді матчів AD немає. Усього AD-ігор в OpenDota: ${p.totalAD}, остання: ${fmtDate(p.lastTs)}. Зміни дату «Сезон від».`;
+  if (!p.found) note = T('Профіль з таким ID не знайдено. Перевір число (потрібен Friend ID або SteamID64).', 'No profile found for this ID. Check the number (Friend ID or SteamID64).');
+  else if (!p.anyMatches) note = T('OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Expose Public Match Data» (Налаштування → Параметри → вкладка «Соціальні»). Увімкни, зіграй матч і натисни «Оновити матчі».', 'OpenDota has no matches for this player (the ID is valid, the profile exists). I just asked OpenDota to fetch the history. Wait a minute and press «Show» again. If it is still empty, «Expose Public Match Data» is off in Dota 2 (Settings → Options → Social tab). Turn it on, play a match and press «Refresh matches».');
+  else if (!p.totalAD) note = T('У OpenDota є матчі цього гравця, але жодного в режимі Ability Draft.', 'OpenDota has matches for this player, but none in Ability Draft.');
+  else if (!r.games) note = T(`У цьому сезоні матчів AD ще немає. Усього AD-ігор в OpenDota: ${p.totalAD}, остання: ${fmtDate(p.lastTs)}.`, `No AD matches this season yet. Total AD games on OpenDota: ${p.totalAD}, last: ${fmtDate(p.lastTs)}.`);
   const form = last10.slice().reverse().map(h => `<span class="dot" style="background:var(${h.win ? '--win' : '--loss'})" title="${h.win ? 'W' : 'L'}"></span>`).join(' ');
   return `<div class="card">
     <div class="name">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" style="height:36px;border-radius:50%">` : `<span class="dot" style="background:${color}"></span>`}
       <span>${esc(p.name)}</span><span class="meta">ID ${p.accId}</span></div>
     ${note ? `<div class="msg" style="margin:10px 0 0">${esc(note)}</div>` : ''}
     <div class="rating ${show ? '' : 'calib'}" style="color:${show ? color : ''}">${show ? r.rating : '???'}</div>
-    ${r.calibrated ? '<div class="meta">рейтинг Ability Draft</div>' : `<div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="meta">Калібрування: ${r.games}/${CFG.PLACEMENT} ігор</div>`}
-    <div class="meta" style="margin-top:6px"><span class="w">${r.wins} W</span> / <span class="l">${r.losses} L</span> · ігор: ${r.games}${r.games ? ` · вінрейт ${Math.round(r.wins / r.games * 100)}%` : ''}</div>
-    ${form ? `<div style="margin:8px 0 4px">${form} <span class="meta">форма (старі → нові)</span></div>` : ''}
-    ${last10.length ? `<table style="margin-top:8px"><tr><th>Герой</th><th>Результат</th><th class="kda">K/D/A</th><th>Рейтинг</th><th>Дата</th></tr>` +
+    ${r.calibrated ? `<div class="meta">${T('рейтинг Ability Draft', 'Ability Draft rating')}</div>` : `<div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="meta">${T('Калібрування', 'Calibration')}: ${r.games}/${CFG.PLACEMENT} ${T('ігор', 'games')}</div>`}
+    <div class="meta" style="margin-top:6px"><span class="w">${r.wins} W</span> / <span class="l">${r.losses} L</span> · ${T('ігор', 'games')}: ${r.games}${r.games ? ` · ${T('вінрейт', 'win rate')} ${Math.round(r.wins / r.games * 100)}%` : ''}</div>
+    ${form ? `<div style="margin:8px 0 4px">${form} <span class="meta">${T('форма (старі → нові)', 'form (old → new)')}</span></div>` : ''}
+    ${last10.length ? `<table style="margin-top:8px"><tr><th>${T('Герой', 'Hero')}</th><th>${T('Результат', 'Result')}</th><th class="kda">K/D/A</th><th>${T('Рейтинг', 'Rating')}</th><th>${T('Дата', 'Date')}</th></tr>` +
       last10.map(h => `<tr><td>${heroCell(h.match.hero_id)}</td>
-        <td class="${h.win ? 'w' : 'l'}">${h.win ? 'Перемога' : 'Поразка'}</td>
+        <td class="${h.win ? 'w' : 'l'}">${h.win ? T('Перемога', 'Win') : T('Поразка', 'Loss')}</td>
         <td class="kda">${h.match.kills ?? '–'}/${h.match.deaths ?? '–'}/${h.match.assists ?? '–'}</td>
         <td>${h.rating} <span class="meta">(${h.win ? '+' : '−'}${CFG.DELTA})</span></td>
         <td><a style="color:inherit" target="_blank" rel="noopener" href="https://www.opendota.com/matches/${h.match.match_id}">${fmtDate(h.match.start_time)}</a></td></tr>`).join('') + '</table>' : ''}
@@ -272,7 +303,7 @@ function chart(players) {
   for (let v = lo; v <= hi; v += step)
     s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#262c3a"/><text x="${L - 6}" y="${y(v) + 4}" fill="#8b93a7" font-size="11" text-anchor="end">${v}</text>`;
   s += `<rect x="${x(0)}" y="${T}" width="${x(CFG.PLACEMENT) - x(0)}" height="${H - T - B}" fill="#f5a52414"/>`;
-  s += `<text x="${x(CFG.PLACEMENT / 2)}" y="${T + 14}" fill="#f5a524aa" font-size="11" text-anchor="middle">калібрування</text>`;
+  s += `<text x="${x(CFG.PLACEMENT / 2)}" y="${T + 14}" fill="#f5a524aa" font-size="11" text-anchor="middle">${T('калібрування', 'calibration')}</text>`;
   s += `<line x1="${L}" x2="${W - R}" y1="${y(CFG.START)}" y2="${y(CFG.START)}" stroke="#8b93a7" stroke-dasharray="4 4"/>`;
   const stepN = Math.max(1, Math.ceil(maxN / 12));
   for (let n = 0; n <= maxN; n += stepN)
@@ -281,7 +312,7 @@ function chart(players) {
     const c = COLORS[i % COLORS.length];
     s += `<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${p.res.history.map(h => x(h.n) + ',' + y(h.rating)).join(' ')}"/>`;
     p.res.history.forEach(h => {
-      const t = h.n ? `${p.name}: гра ${h.n}, ${h.win ? 'перемога' : 'поразка'} → ${h.rating}` : `${p.name}: старт ${h.rating}`;
+      const t = h.n ? `${p.name}: ${T('гра', 'game')} ${h.n}, ${h.win ? T('перемога', 'win') : T('поразка', 'loss')} → ${h.rating}` : `${p.name}: ${T('старт', 'start')} ${h.rating}`;
       s += `<circle cx="${x(h.n)}" cy="${y(h.rating)}" r="3.5" fill="${c}"><title>${esc(t)}</title></circle>`;
     });
   });
@@ -295,7 +326,7 @@ function parseToken(t) {
   // Steam: /profiles/<steamid64>
   let m = t.match(/steamcommunity\.com\/profiles\/(\d{17})/i);
   if (m) return { id: toAccountId(m[1]) };
-  if (/steamcommunity\.com\/id\//i.test(t)) return { err: 'Посилання Steam з ніком (/id/…) поки не підтримується. Введи нік або Friend ID з гри.' };
+  if (/steamcommunity\.com\/id\//i.test(t)) return { err: T('Посилання Steam з ніком (/id/…) поки не підтримується. Введи нік або Friend ID з гри.', 'Steam links with a custom name (/id/…) are not supported yet. Enter your nickname or in-game Friend ID.') };
   // Dotabuff / OpenDota / Stratz: /players/<id>
   m = t.match(/(?:dotabuff\.com|opendota\.com|stratz\.com)\/players\/(\d+)/i);
   if (m) return { id: toAccountId(m[1]) };
@@ -315,19 +346,19 @@ function parseIds() { return parseInput().ids; }
 
 async function searchNames(name, keepIds) {
   const out = $('out');
-  out.innerHTML = '<div class="msg">Шукаю гравців…</div>';
+  out.innerHTML = `<div class="msg">${T('Шукаю гравців…', 'Searching players…')}</div>`;
   const res = await getJSON(`${API}/search?q=${encodeURIComponent(name)}`);
   if (!res.length) {
-    out.innerHTML = `<div class="msg">За ніком «${esc(name)}» нічого не знайдено. OpenDota знає лише гравців, чиї матчі вже бували в базі. Спробуй інший запис ніка або введи ID.</div>`;
+    out.innerHTML = `<div class="msg">${T(`За ніком «${esc(name)}» нічого не знайдено. OpenDota знає лише гравців, чиї матчі вже бували в базі. Спробуй інший запис ніка або введи ID.`, `Nothing found for «${esc(name)}». OpenDota only knows players whose matches it has seen. Try another spelling or enter an ID.`)}</div>`;
     return;
   }
-  out.innerHTML = `<div class="hist"><h3>Знайдено за ніком «${esc(name)}». Обери свого:</h3><table>
-    <tr><th></th><th>Нік</th><th>ID</th><th>Остання гра</th></tr>` +
+  out.innerHTML = `<div class="hist"><h3>${T(`Знайдено за ніком «${esc(name)}». Обери свого:`, `Results for «${esc(name)}». Pick yours:`)}</h3><table>
+    <tr><th></th><th>${T('Нік', 'Nickname')}</th><th>ID</th><th>${T('Остання гра', 'Last game')}</th></tr>` +
     res.slice(0, 10).map(r => `<tr class="pick" data-id="${r.account_id}" style="cursor:pointer">
       <td>${r.avatarfull ? `<img src="${esc(r.avatarfull)}" alt="" style="height:28px;border-radius:50%">` : ''}</td>
       <td>${esc(r.personaname || '—')}</td><td>${r.account_id}</td>
-      <td class="meta">${r.last_match_time ? new Date(r.last_match_time).toLocaleDateString('uk-UA') : '—'}</td></tr>`).join('') +
-    `</table><div class="meta" style="margin-top:8px">Клік по рядку відкриє звіт гравця.</div></div>`;
+      <td class="meta">${r.last_match_time ? new Date(r.last_match_time).toLocaleDateString(LOC) : '—'}</td></tr>`).join('') +
+    `</table><div class="meta" style="margin-top:8px">${T('Клік по рядку відкриє звіт гравця.', 'Click a row to open the player report.')}</div></div>`;
   out.querySelectorAll('.pick').forEach(tr => tr.addEventListener('click', () => {
     $('ids').value = [...keepIds, tr.dataset.id].join(', ');
     run();
@@ -345,18 +376,18 @@ async function run() {
     finally { $('go').disabled = false; }
     return;
   }
-  if (!ids.length) { out.innerHTML = '<div class="msg">Введи нік або Dota ID (Friend ID) — число з профілю в грі.</div>'; return; }
-  const fromTs = dateToTs($('from').value);
-  const q = new URLSearchParams({ id: ids.join(','), from: $('from').value });
+  if (!ids.length) { out.innerHTML = `<div class="msg">${T('Введи нік або Dota ID (Friend ID) — число з профілю в грі.', 'Enter a nickname or Dota ID (Friend ID), the number from your in-game profile.')}</div>`; return; }
+  const season = curSeason();
+  const q = new URLSearchParams({ id: ids.join(','), season: season.n });
   window.history.replaceState(null, '', '?' + q);
-  out.innerHTML = '<div class="msg">Завантажую…</div>';
+  out.innerHTML = `<div class="msg">${T('Завантажую…', 'Loading…')}</div>`;
   $('go').disabled = true;
   try {
     await loadHeroes();
-    const players = await Promise.all(ids.map(id => loadPlayer(id, fromTs)));
+    const players = await Promise.all(ids.map(id => loadPlayer(id, season)));
     const anyGames = players.some(p => p.res.games);
     out.innerHTML =
-      (anyGames ? `<div class="chart"><h3>Рейтинг за іграми (тільки Ability Draft)</h3>${chart(players)}</div>` : '') +
+      (anyGames ? `<div class="chart"><h3>${T('Рейтинг за іграми (тільки Ability Draft)', 'Rating by game (Ability Draft only)')}</h3>${chart(players)}</div>` : '') +
       `<div class="cards">${players.map((p, i) => card(p, COLORS[i % COLORS.length])).join('')}</div>`;
   } catch (e) {
     out.innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`;
@@ -366,9 +397,9 @@ async function run() {
 async function refreshMatches() {
   const ids = parseIds();
   if (!ids.length) return;
-  $('refresh').disabled = true; $('refresh').textContent = 'Оновлюю…';
+  $('refresh').disabled = true; $('refresh').textContent = T('Оновлюю…', 'Refreshing…');
   await Promise.all(ids.map(id => fetch(`${API}/players/${id}/refresh`, { method: 'POST' }).catch(() => {})));
-  setTimeout(async () => { await run(); $('refresh').disabled = false; $('refresh').textContent = 'Оновити матчі'; }, 6000);
+  setTimeout(async () => { await run(); $('refresh').disabled = false; $('refresh').textContent = T('Оновити матчі', 'Refresh matches'); }, 6000);
 }
 
 /* ---------- Автодоповнення ніків ---------- */
@@ -388,16 +419,16 @@ function onIdsInput() {
   if (tok.length < 2 || /^\d+$/.test(tok) || /[\/.]/.test(tok)) { closeAc(); return; }
   acTimer = setTimeout(async () => {
     const seq = ++acSeq;
-    renderAc('<div class="ac-note">Шукаю…</div>');
+    renderAc(`<div class="ac-note">${T('Шукаю…', 'Searching…')}</div>`);
     try {
       const res = await getJSON(`${API}/search?q=${encodeURIComponent(tok)}`);
       if (seq !== acSeq) return;
       acItems = res.slice(0, 10); acSel = -1;
-      if (!acItems.length) { renderAc(`<div class="ac-note">Нікого з ніком «${esc(tok)}» не знайдено. Спробуй інший запис або введи ID.</div>`); return; }
+      if (!acItems.length) { renderAc(`<div class="ac-note">${T(`Нікого з ніком «${esc(tok)}» не знайдено. Спробуй інший запис або введи ID.`, `No one found for «${esc(tok)}». Try another spelling or enter an ID.`)}</div>`); return; }
       renderAc(acItems.map((r, i) => `<div class="ac-item" data-i="${i}">
         ${r.avatarfull ? `<img src="${esc(r.avatarfull)}" alt="">` : '<span class="ph"></span>'}
         <div><div class="nm">${esc(r.personaname || '—')}</div>
-        <div class="meta">ID ${r.account_id}${r.last_match_time ? ' · остання гра ' + new Date(r.last_match_time).toLocaleDateString('uk-UA') : ''}</div></div></div>`).join(''));
+        <div class="meta">ID ${r.account_id}${r.last_match_time ? T(' · остання гра ', ' · last game ') + new Date(r.last_match_time).toLocaleDateString(LOC) : ''}</div></div></div>`).join(''));
     } catch (e) { if (seq === acSeq) renderAc(`<div class="ac-note">${esc(e.message || e)}</div>`); }
   }, 350);
 }
@@ -415,27 +446,27 @@ function onIdsKey(e) {
 async function loadLeaderboard() {
   const box = $('lb');
   if (!LEADERBOARD.length) {
-    box.innerHTML = `<div class="hist"><h3>Таблиця лідерів</h3><div class="meta">Поки порожньо. Скоро тут з'являться гравці.</div></div>`;
+    box.innerHTML = `<div class="hist"><h3>${T('Таблиця лідерів', 'Leaderboard')}</h3><div class="meta">${T("Поки порожньо. Скоро тут з'являться гравці.", 'Empty for now. Players will appear here soon.')}</div></div>`;
     return;
   }
-  box.innerHTML = '<div class="hist"><h3>Таблиця лідерів</h3><div class="meta">Завантажую…</div></div>';
-  const fromTs = dateToTs($('from').value);
+  box.innerHTML = `<div class="hist"><h3>${T('Таблиця лідерів', 'Leaderboard')}</h3><div class="meta">${T('Завантажую…', 'Loading…')}</div></div>`;
+  const season = curSeason();
   await loadHeroes();
-  const rows = (await Promise.all(LEADERBOARD.map(id => loadPlayer(String(id), fromTs).catch(() => null)))).filter(Boolean);
+  const rows = (await Promise.all(LEADERBOARD.map(id => loadPlayer(String(id), season).catch(() => null)))).filter(Boolean);
   rows.sort((a, b) => (b.res.calibrated - a.res.calibrated) || (b.res.rating - a.res.rating) || (b.res.games - a.res.games));
   const showAll = $('showcalib').checked;
-  box.innerHTML = `<div class="hist lb"><h3>Таблиця лідерів</h3><table>
-    <tr><th>#</th><th>Гравець</th><th>Рейтинг</th><th>W / L</th><th class="hide-m">Вінрейт</th><th class="hide-m">Остання гра AD</th></tr>` +
+  box.innerHTML = `<div class="hist lb"><h3>${T('Таблиця лідерів', 'Leaderboard')}</h3><table>
+    <tr><th>#</th><th>${T('Гравець', 'Player')}</th><th>${T('Рейтинг', 'Rating')}</th><th>W / L</th><th class="hide-m">${T('Вінрейт', 'Win rate')}</th><th class="hide-m">${T('Остання гра AD', 'Last AD game')}</th></tr>` +
     rows.map((p, i) => {
       const r = p.res, cal = r.calibrated || showAll;
       return `<tr class="row ${r.calibrated ? 'top' + (i + 1) : ''}" data-id="${p.accId}">
         <td>${r.calibrated ? i + 1 : '–'}</td>
         <td><div class="who">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<span>${esc(p.name)}</span></div></td>
-        <td class="r">${cal ? r.rating : `<span class="meta">калібрування ${r.games}/${CFG.PLACEMENT}</span>`}</td>
+        <td class="r">${cal ? r.rating : `<span class="meta">${T('калібрування', 'calibration')} ${r.games}/${CFG.PLACEMENT}</span>`}</td>
         <td><span class="w">${r.wins}</span> / <span class="l">${r.losses}</span></td>
         <td class="hide-m">${r.games ? Math.round(r.wins / r.games * 100) + '%' : '—'}</td>
         <td class="hide-m meta">${p.lastTs ? fmtDate(p.lastTs) : '—'}</td></tr>`;
-    }).join('') + `</table><div class="meta" style="margin-top:8px">Клік по гравцю відкриє його звіт.</div></div>`;
+    }).join('') + `</table><div class="meta" style="margin-top:8px">${T('Клік по гравцю відкриє його звіт.', 'Click a player to open their report.')}</div></div>`;
   box.querySelectorAll('tr.row').forEach(tr => tr.addEventListener('click', () => {
     $('ids').value = tr.dataset.id; showView('search'); run(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
@@ -452,15 +483,25 @@ function showView(v) {
 }
 
 (function init() {
+  document.documentElement.lang = EN ? 'en' : 'uk';
+  if (EN) {
+    document.querySelectorAll('[data-en]').forEach(el => el.innerHTML = el.dataset.en);
+    document.querySelectorAll('[data-en-ph]').forEach(el => el.placeholder = el.dataset.enPh);
+    document.querySelectorAll('[data-en-title]').forEach(el => el.title = el.dataset.enTitle);
+  }
+  document.querySelectorAll('.lang a').forEach(a => { a.classList.toggle('on', a.dataset.l === LANG); a.addEventListener('click', e => {
+    e.preventDefault(); try { localStorage.setItem('lang', a.dataset.l); } catch {}
+    const q = new URLSearchParams(location.search); q.set('lang', a.dataset.l); location.search = q.toString(); }); });
   const p = new URLSearchParams(location.search);
-  const wk = new Date(Date.now() - 30 * 864e5);
-  $('from').value = p.get('from') || [wk.getFullYear(), String(wk.getMonth() + 1).padStart(2, '0'), String(wk.getDate()).padStart(2, '0')].join('-');
+  const opts = SEASONS.slice().reverse().map(x => `<option value="${x.n}">${seasonLabel(x)}${x === SEASONS[SEASONS.length - 1] ? T(' (поточний)', ' (current)') : ''}</option>`).join('');
+  $('from').innerHTML = opts; $('from-lb').innerHTML = opts;
+  $('from').value = SEASONS.some(x => String(x.n) === p.get('season')) ? p.get('season') : String(SEASONS[SEASONS.length - 1].n);
   $('ids').value = p.get('id') || '';
   $('from-lb').value = $('from').value;
-  $('rules-lb').textContent = `Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру`;
+  $('rules-lb').textContent = T(`Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `Ability Draft only · start ${CFG.START} · ±${CFG.DELTA} per game`);
   document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
   $('from-lb').addEventListener('change', () => { $('from').value = $('from-lb').value; lbLoaded = true; loadLeaderboard(); if ($('ids').value) run(); });
-  $('rules').textContent = `Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`;
+  $('rules').textContent = T(`Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `Ability Draft only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
   $('f').addEventListener('submit', e => { e.preventDefault(); run(); });
   $('ids').addEventListener('input', onIdsInput);
   $('ids').addEventListener('keydown', onIdsKey);
