@@ -291,19 +291,19 @@ function card(p, color) {
 }
 
 function chart(players) {
-  const W = 880, H = 300, L = 44, R = 16, T = 14, B = 30;
+  const W = 880, H = 300, L = 44, R = 16, TOP = 14, B = 30;
   const maxN = Math.max(CFG.PLACEMENT, ...players.map(p => p.res.games));
   const all = players.flatMap(p => p.res.history.map(h => h.rating));
   let lo = Math.min(...all, CFG.START) - 25, hi = Math.max(...all, CFG.START) + 25;
   lo = Math.max(0, Math.floor(lo / 25) * 25); hi = Math.ceil(hi / 25) * 25;
   const x = n => L + (W - L - R) * n / maxN;
-  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const y = v => TOP + (H - TOP - B) * (1 - (v - lo) / (hi - lo));
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   const step = Math.max(25, Math.ceil((hi - lo) / 5 / 25) * 25);
   for (let v = lo; v <= hi; v += step)
     s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#262c3a"/><text x="${L - 6}" y="${y(v) + 4}" fill="#8b93a7" font-size="11" text-anchor="end">${v}</text>`;
-  s += `<rect x="${x(0)}" y="${T}" width="${x(CFG.PLACEMENT) - x(0)}" height="${H - T - B}" fill="#f5a52414"/>`;
-  s += `<text x="${x(CFG.PLACEMENT / 2)}" y="${T + 14}" fill="#f5a524aa" font-size="11" text-anchor="middle">${T('калібрування', 'calibration')}</text>`;
+  s += `<rect x="${x(0)}" y="${TOP}" width="${x(CFG.PLACEMENT) - x(0)}" height="${H - TOP - B}" fill="#f5a52414"/>`;
+  s += `<text x="${x(CFG.PLACEMENT / 2)}" y="${TOP + 14}" fill="#f5a524aa" font-size="11" text-anchor="middle">${T('калібрування', 'calibration')}</text>`;
   s += `<line x1="${L}" x2="${W - R}" y1="${y(CFG.START)}" y2="${y(CFG.START)}" stroke="#8b93a7" stroke-dasharray="4 4"/>`;
   const stepN = Math.max(1, Math.ceil(maxN / 12));
   for (let n = 0; n <= maxN; n += stepN)
