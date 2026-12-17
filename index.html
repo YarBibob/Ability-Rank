@@ -147,7 +147,7 @@
   </section>
 
   <footer data-en="Required in Dota 2: Settings → Options → Social → «Expose Public Match Data». A new match shows up once OpenDota picks it up (the «Refresh matches» button speeds this up).">
-    Потрібно увімкнути в Dota 2: Налаштування → Параметри → Соціальні → «Expose Public Match Data». Новий матч з'являється після того, як його підхопить OpenDota (кнопка «Оновити матчі» пришвидшує).
+    Потрібно увімкнути в Dota 2: Налаштування → Спільнота → Параметри → «Журнал матчів доступний усім». Новий матч з'являється після того, як його підхопить OpenDota (кнопка «Оновити матчі» пришвидшує).
   </footer>
 </div>
 
@@ -268,7 +268,7 @@ function card(p, color) {
   const last10 = r.history.filter(h => h.match).slice(-10).reverse();
   let note = '';
   if (!p.found) note = T('Профіль з таким ID не знайдено. Перевір число (потрібен Friend ID або SteamID64).', 'No profile found for this ID. Check the number (Friend ID or SteamID64).');
-  else if (!p.anyMatches) note = T('OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Expose Public Match Data» (Налаштування → Параметри → вкладка «Соціальні»). Увімкни, зіграй матч і натисни «Оновити матчі».', 'OpenDota has no matches for this player (the ID is valid, the profile exists). I just asked OpenDota to fetch the history. Wait a minute and press «Show» again. If it is still empty, «Expose Public Match Data» is off in Dota 2 (Settings → Options → Social tab). Turn it on, play a match and press «Refresh matches».');
+  else if (!p.anyMatches) note = T('OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Журнал матчів доступний усім» (Налаштування → Спільнота → Параметри). Увімкни, зіграй матч і натисни «Оновити матчі».', 'OpenDota has no matches for this player (the ID is valid, the profile exists). I just asked OpenDota to fetch the history. Wait a minute and press «Show» again. If it is still empty, «Expose Public Match Data» is off in Dota 2 (Settings → Options → Social tab). Turn it on, play a match and press «Refresh matches».');
   else if (!p.totalAD) note = T('У OpenDota є матчі цього гравця, але жодного в режимі Ability Draft.', 'OpenDota has matches for this player, but none in Ability Draft.');
   else if (!r.games) note = T(`У цьому сезоні матчів AD ще немає. Усього AD-ігор в OpenDota: ${p.totalAD}, остання: ${fmtDate(p.lastTs)}.`, `No AD matches this season yet. Total AD games on OpenDota: ${p.totalAD}, last: ${fmtDate(p.lastTs)}.`);
   const form = last10.slice().reverse().map(h => `<span class="dot" style="background:var(${h.win ? '--win' : '--loss'})" title="${h.win ? 'W' : 'L'}"></span>`).join(' ');
