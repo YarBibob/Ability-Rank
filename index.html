@@ -13,7 +13,21 @@
   body { margin:0; color:var(--txt); font:15px/1.5 Inter,system-ui,Segoe UI,Roboto,sans-serif;
          background: radial-gradient(1200px 500px at 50% -150px, #3a1d0e 0%, transparent 70%), var(--bg); min-height:100vh; }
   a { color:inherit; }
-  .wrap { max-width:1000px; margin:0 auto; padding:36px 16px 60px; }
+  .wrap { max-width:1000px; margin:0 auto; padding:36px 16px 60px 196px; }
+  .side { position:fixed; left:0; top:0; bottom:0; width:176px; padding:28px 12px; background:#0e1118cc; border-right:1px solid var(--line); backdrop-filter:blur(6px); z-index:30; }
+  .side .logo { font-family:Cinzel,serif; font-weight:700; color:var(--acc); font-size:18px; text-align:center; margin-bottom:22px; letter-spacing:.04em; }
+  .nav { display:block; width:100%; text-align:left; margin-bottom:8px; background:transparent; color:var(--mut); border:1px solid transparent; font-weight:600; }
+  .nav:hover { color:var(--txt); filter:none; border-color:var(--line); }
+  .nav.on { background:#e8b04a1f; color:var(--acc); border-color:#e8b04a55; }
+  .view { display:none; } .view.on { display:block; }
+  .lb-opts { color:var(--mut); font-size:13px; margin:-4px 0 12px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+  .lb-opts input[type=date] { background:#0e1118; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:4px 8px; color-scheme:dark; }
+  @media (max-width:760px) {
+    .wrap { padding:76px 12px 60px; }
+    .side { bottom:auto; width:100%; height:58px; padding:9px 10px; display:flex; gap:8px; align-items:center; border-right:0; border-bottom:1px solid var(--line); }
+    .side .logo { display:none; }
+    .nav { margin:0; flex:1; text-align:center; padding:9px 8px; }
+  }
   header { text-align:center; margin-bottom:26px; }
   h1 { font-family:Cinzel,serif; font-size:clamp(28px,5vw,42px); margin:0; letter-spacing:.04em;
        background:linear-gradient(180deg,#ffe3a3,#e8b04a 55%,#a8641c); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -75,11 +89,17 @@
 </style>
 </head>
 <body>
+<nav class="side">
+  <div class="logo">AD Rating</div>
+  <button type="button" class="nav on" data-view="search">🔍 Пошук</button>
+  <button type="button" class="nav" data-view="lb">🏆 Таблиця лідерів</button>
+</nav>
 <div class="wrap">
   <header>
     <h1>Ability Draft Rating</h1>
     <div class="sub">Рейтинг з історії матчів Ability Draft · дані OpenDota · без акаунтів</div>
   </header>
+  <section class="view on" id="view-search">
   <div class="search">
 
   <form id="f">
@@ -106,7 +126,15 @@
   </div>
 
   <div id="out"></div>
-  <div id="lb"></div>
+  </section>
+
+  <section class="view" id="view-lb">
+    <div class="lb-opts">
+      <span>Сезон від: <input type="date" id="from-lb"></span>
+      <span id="rules-lb"></span>
+    </div>
+    <div id="lb"></div>
+  </section>
 
   <footer>
     Потрібно увімкнути в Dota 2: Налаштування → Параметри → Соціальні → «Expose Public Match Data». Новий матч з'являється після того, як його підхопить OpenDota (кнопка «Оновити матчі» пришвидшує).
@@ -261,7 +289,7 @@ function chart(players) {
 }
 
 // Список гравців для таблиці лідерів «для своїх». Додавай Friend ID сюди.
-const LEADERBOARD = [115325654, 912926893]; // тестові акаунти, замінити на друзів
+const LEADERBOARD = [];
 
 function parseToken(t) {
   // Steam: /profiles/<steamid64>
@@ -387,7 +415,7 @@ function onIdsKey(e) {
 async function loadLeaderboard() {
   const box = $('lb');
   if (!LEADERBOARD.length) {
-    box.innerHTML = `<div class="hist"><h3>Таблиця лідерів</h3><div class="meta">Поки порожньо. Гравці додаються в список LEADERBOARD у файлі index.html.</div></div>`;
+    box.innerHTML = `<div class="hist"><h3>Таблиця лідерів</h3><div class="meta">Поки порожньо. Скоро тут з'являться гравці.</div></div>`;
     return;
   }
   box.innerHTML = '<div class="hist"><h3>Таблиця лідерів</h3><div class="meta">Завантажую…</div></div>';
@@ -396,7 +424,7 @@ async function loadLeaderboard() {
   const rows = (await Promise.all(LEADERBOARD.map(id => loadPlayer(String(id), fromTs).catch(() => null)))).filter(Boolean);
   rows.sort((a, b) => (b.res.calibrated - a.res.calibrated) || (b.res.rating - a.res.rating) || (b.res.games - a.res.games));
   const showAll = $('showcalib').checked;
-  box.innerHTML = `<div class="hist lb"><h3>Таблиця лідерів · від ${esc($('from').value)}</h3><table>
+  box.innerHTML = `<div class="hist lb"><h3>Таблиця лідерів</h3><table>
     <tr><th>#</th><th>Гравець</th><th>Рейтинг</th><th>W / L</th><th class="hide-m">Вінрейт</th><th class="hide-m">Остання гра AD</th></tr>` +
     rows.map((p, i) => {
       const r = p.res, cal = r.calibrated || showAll;
@@ -409,8 +437,18 @@ async function loadLeaderboard() {
         <td class="hide-m meta">${p.lastTs ? fmtDate(p.lastTs) : '—'}</td></tr>`;
     }).join('') + `</table><div class="meta" style="margin-top:8px">Клік по гравцю відкриє його звіт.</div></div>`;
   box.querySelectorAll('tr.row').forEach(tr => tr.addEventListener('click', () => {
-    $('ids').value = tr.dataset.id; run(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('ids').value = tr.dataset.id; showView('search'); run(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
+}
+
+let lbLoaded = false;
+function showView(v) {
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'view-' + v));
+  const q = new URLSearchParams(location.search);
+  if (v === 'lb') q.set('view', 'lb'); else q.delete('view');
+  const qs = q.toString(); window.history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+  if (v === 'lb' && !lbLoaded) { lbLoaded = true; loadLeaderboard(); }
 }
 
 (function init() {
@@ -418,6 +456,10 @@ async function loadLeaderboard() {
   const wk = new Date(Date.now() - 30 * 864e5);
   $('from').value = p.get('from') || [wk.getFullYear(), String(wk.getMonth() + 1).padStart(2, '0'), String(wk.getDate()).padStart(2, '0')].join('-');
   $('ids').value = p.get('id') || '';
+  $('from-lb').value = $('from').value;
+  $('rules-lb').textContent = `Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру`;
+  document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+  $('from-lb').addEventListener('change', () => { $('from').value = $('from-lb').value; lbLoaded = true; loadLeaderboard(); if ($('ids').value) run(); });
   $('rules').textContent = `Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`;
   $('f').addEventListener('submit', e => { e.preventDefault(); run(); });
   $('ids').addEventListener('input', onIdsInput);
@@ -425,10 +467,10 @@ async function loadLeaderboard() {
   $('ac').addEventListener('mousedown', e => { const it = e.target.closest('.ac-item'); if (it) { e.preventDefault(); pickAc(+it.dataset.i); } });
   document.addEventListener('click', e => { if (!e.target.closest('.ac-wrap')) closeAc(); });
   $('refresh').addEventListener('click', refreshMatches);
-  $('showcalib').addEventListener('change', () => { if ($('ids').value) run(); loadLeaderboard(); });
-  $('from').addEventListener('change', () => { if ($('ids').value) run(); loadLeaderboard(); });
+  $('showcalib').addEventListener('change', () => { if ($('ids').value) run(); lbLoaded = false; });
+  $('from').addEventListener('change', () => { $('from-lb').value = $('from').value; lbLoaded = false; if ($('ids').value) run(); });
   if ($('ids').value) run();
-  loadLeaderboard();
+  if (p.get('view') === 'lb') showView('lb');
 })();
 </script>
 </body>
