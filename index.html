@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ability Draft Rating</title>
+<title>Dota Draft Rating</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +21,10 @@
   .nav.on { background:#e8b04a1f; color:var(--acc); border-color:#e8b04a55; }
   .lang { position:absolute; bottom:18px; left:0; right:0; text-align:center; font-size:12px; color:var(--mut); }
   .lang a { color:var(--mut); text-decoration:none; padding:2px 4px; } .lang a.on { color:var(--acc); font-weight:700; }
+  .modes { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin:-8px 0 18px; }
+  .mode { background:#0e1118; color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:8px 16px; font-weight:600; font-size:14px; }
+  .mode:hover { color:var(--txt); border-color:#e8b04a66; filter:none; }
+  .mode.on { background:linear-gradient(180deg,#f0c060,#d08a2a); color:#1a0f00; border-color:transparent; }
   .view { display:none; } .view.on { display:block; }
   .lb-opts { color:var(--mut); font-size:13px; margin:-4px 0 12px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
   select.season { background:#0e1118; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:4px 8px; color-scheme:dark; font:inherit; }
@@ -94,16 +98,17 @@
 </head>
 <body>
 <nav class="side">
-  <div class="logo">AD Rating</div>
+  <div class="logo">Dota Rating</div>
   <button type="button" class="nav on" data-view="search" data-en="🔍 Search">🔍 Пошук</button>
   <button type="button" class="nav" data-view="lb" data-en="🏆 Leaderboard">🏆 Таблиця лідерів</button>
   <div class="lang"><a href="#" data-l="uk">UA</a> · <a href="#" data-l="en">EN</a></div>
 </nav>
 <div class="wrap">
   <header>
-    <h1>Ability Draft Rating</h1>
-    <div class="sub" data-en="Rating from your Ability Draft match history · OpenDota data · no accounts">Рейтинг з історії матчів Ability Draft · дані OpenDota · без акаунтів</div>
+    <h1 id="title">Ability Draft Rating</h1>
+    <div class="sub" data-en="Rating from your match history · OpenDota data · no accounts">Рейтинг з історії матчів · дані OpenDota · без акаунтів</div>
   </header>
+  <div class="modes" id="modes"></div>
   <section class="view on" id="view-search">
   <div class="search">
 
@@ -153,7 +158,14 @@
 <script>
 /* ================= CORE (логіка рейтингу) ================= */
 // CORE-START
-const CFG = { START: 500, DELTA: 25, PLACEMENT: 10, MODE: 18, FLOOR: 0 };
+const CFG = { START: 500, DELTA: 25, PLACEMENT: 10, MODES: [18], FLOOR: 0 };
+// Режими Dota 2 (ID з dotaconstants). All Pick = 1 (старий) + 22 (теперішній All Pick, рейтинговий і звичайний).
+const GAME_MODES = {
+  ad: { ids: [18],    name: 'Ability Draft' },
+  ap: { ids: [1, 22], name: 'All Pick' },
+  sd: { ids: [4],     name: 'Single Draft' },
+  rd: { ids: [3],     name: 'Random Draft' },
+};
 const STEAM64_BASE = 76561197960265728n;
 
 function toAccountId(raw) {
@@ -170,7 +182,7 @@ function isWin(m) {
 
 function compute(matches, fromTs, cfg = CFG, toTs = Infinity) {
   const list = matches
-    .filter(m => m.game_mode === cfg.MODE && m.start_time >= fromTs && m.start_time < toTs)
+    .filter(m => cfg.MODES.includes(m.game_mode) && m.start_time >= fromTs && m.start_time < toTs)
     .sort((a, b) => a.start_time - b.start_time);
   let rating = cfg.START, wins = 0, losses = 0;
   const history = [{ n: 0, rating, match: null, win: null }];
@@ -240,23 +252,33 @@ function heroCell(id) {
   return `<img src="${img}" alt="" onerror="this.style.display='none'">${esc(h.localized_name)}`;
 }
 
+const PROJ = ['match_id', 'player_slot', 'radiant_win', 'start_time', 'game_mode', 'hero_id', 'kills', 'deaths', 'assists'].map(f => '&project=' + f).join('');
 async function loadPlayer(accId, season) {
-  const [profile, matches] = await Promise.all([
+  const ids = CFG.MODES;
+  const days = Math.max(1, Math.ceil((Date.now() / 1000 - season.fromTs) / 86400) + 1);
+  const [profile, lists] = await Promise.all([
     getJSON(`${API}/players/${accId}`).catch(() => null),
-    getJSON(`${API}/players/${accId}/matches?game_mode=${CFG.MODE}&significant=0&limit=500`)
+    Promise.all(ids.map(id => getJSON(`${API}/players/${accId}/matches?game_mode=${id}&significant=0&date=${days}${PROJ}`)))
   ]);
+  const matches = lists.flat();
   const pr = profile && profile.profile;
-  const ad = matches.filter(m => m.game_mode === CFG.MODE);
-  const lastTs = ad.reduce((a, m) => Math.max(a, m.start_time), 0);
-  let anyMatches = ad.length > 0, refreshed = false;
-  if (!ad.length) {
-    // перевіряємо, чи OpenDota взагалі має матчі цього гравця; якщо ні — просимо підтягнути
-    const any = await getJSON(`${API}/players/${accId}/matches?significant=0&limit=1`).catch(() => []);
-    anyMatches = any.length > 0;
-    if (!anyMatches) { refreshed = true; fetch(`${API}/players/${accId}/refresh`, { method: 'POST' }).catch(() => {}); }
+  const inMode = matches.filter(m => ids.includes(m.game_mode));
+  let lastTs = inMode.reduce((a, m) => Math.max(a, m.start_time), 0);
+  let anyMode = inMode.length > 0, anyMatches = anyMode, refreshed = false;
+  if (!anyMode) {
+    // останній матч цього режиму взагалі (поза сезоном)
+    const last = (await Promise.all(ids.map(id => getJSON(`${API}/players/${accId}/matches?game_mode=${id}&significant=0&limit=1&project=start_time`).catch(() => [])))).flat();
+    anyMode = last.length > 0; lastTs = last.reduce((a, m) => Math.max(a, m.start_time), 0);
+    anyMatches = anyMode;
+    if (!anyMode) {
+      // перевіряємо, чи OpenDota взагалі має матчі цього гравця; якщо ні — просимо підтягнути
+      const any = await getJSON(`${API}/players/${accId}/matches?significant=0&limit=1&project=start_time`).catch(() => []);
+      anyMatches = any.length > 0;
+      if (!anyMatches) { refreshed = true; fetch(`${API}/players/${accId}/refresh`, { method: 'POST' }).catch(() => {}); }
+    }
   }
   return { anyMatches, refreshed, accId, name: (pr && pr.personaname) || ('ID ' + accId), avatar: pr && pr.avatarmedium,
-           found: !!pr, totalAD: ad.length, lastTs, res: compute(matches, season.fromTs, CFG, season.toTs) };
+           found: !!pr, totalAD: anyMode ? 1 : 0, lastTs, res: compute(matches, season.fromTs, CFG, season.toTs) };
 }
 
 function fmtDate(ts) { return new Date(ts * 1000).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' }); }
@@ -268,15 +290,15 @@ function card(p, color) {
   let note = '';
   if (!p.found) note = T('Профіль з таким ID не знайдено. Перевір число (потрібен Friend ID або SteamID64).', 'No profile found for this ID. Check the number (Friend ID or SteamID64).');
   else if (!p.anyMatches) note = T('OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Журнал матчів доступний усім» (Налаштування → Спільнота → Параметри). Увімкни, зіграй матч і натисни «Оновити матчі».', 'OpenDota has no matches for this player (the ID is valid, the profile exists). I just asked OpenDota to fetch the history. Wait a minute and press «Show» again. If it is still empty, «Expose Public Match Data» is off in Dota 2 (Settings → Options → Social tab). Turn it on, play a match and press «Refresh matches».');
-  else if (!p.totalAD) note = T('У OpenDota є матчі цього гравця, але жодного в режимі Ability Draft.', 'OpenDota has matches for this player, but none in Ability Draft.');
-  else if (!r.games) note = T(`У цьому сезоні матчів AD ще немає. Усього AD-ігор в OpenDota: ${p.totalAD}, остання: ${fmtDate(p.lastTs)}.`, `No AD matches this season yet. Total AD games on OpenDota: ${p.totalAD}, last: ${fmtDate(p.lastTs)}.`);
+  else if (!p.totalAD) note = T(`У OpenDota є матчі цього гравця, але жодного в режимі ${modeName()}.`, `OpenDota has matches for this player, but none in ${modeName()}.`);
+  else if (!r.games) note = T(`У цьому сезоні матчів ${modeName()} ще немає. Остання гра в цьому режимі: ${fmtDate(p.lastTs)}.`, `No ${modeName()} matches this season yet. Last game in this mode: ${fmtDate(p.lastTs)}.`);
   const form = last10.slice().reverse().map(h => `<span class="dot" style="background:var(${h.win ? '--win' : '--loss'})" title="${h.win ? 'W' : 'L'}"></span>`).join(' ');
   return `<div class="card">
     <div class="name">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" style="height:36px;border-radius:50%">` : `<span class="dot" style="background:${color}"></span>`}
       <span>${esc(p.name)}</span><span class="meta">ID ${p.accId}</span></div>
     ${note ? `<div class="msg" style="margin:10px 0 0">${esc(note)}</div>` : ''}
     <div class="rating ${show ? '' : 'calib'}" style="color:${show ? color : ''}">${show ? r.rating : '???'}</div>
-    ${r.calibrated ? `<div class="meta">${T('рейтинг Ability Draft', 'Ability Draft rating')}</div>` : `<div class="bar"><i style="width:${pct}%"></i></div>
+    ${r.calibrated ? `<div class="meta">${T('рейтинг', 'rating')} ${modeName()}</div>` : `<div class="bar"><i style="width:${pct}%"></i></div>
       <div class="meta">${T('Калібрування', 'Calibration')}: ${r.games}/${CFG.PLACEMENT} ${T('ігор', 'games')}</div>`}
     <div class="meta" style="margin-top:6px"><span class="w">${r.wins} W</span> / <span class="l">${r.losses} L</span> · ${T('ігор', 'games')}: ${r.games}${r.games ? ` · ${T('вінрейт', 'win rate')} ${Math.round(r.wins / r.games * 100)}%` : ''}</div>
     ${form ? `<div style="margin:8px 0 4px">${form} <span class="meta">${T('форма (старі → нові)', 'form (old → new)')}</span></div>` : ''}
@@ -378,6 +400,7 @@ async function run() {
   if (!ids.length) { out.innerHTML = `<div class="msg">${T('Введи нік або Dota ID (Friend ID) — число з профілю в грі.', 'Enter a nickname or Dota ID (Friend ID), the number from your in-game profile.')}</div>`; return; }
   const season = curSeason();
   const q = new URLSearchParams({ id: ids.join(','), season: season.n });
+  if (MODE_KEY !== 'ad') q.set('mode', MODE_KEY);
   window.history.replaceState(null, '', '?' + q);
   out.innerHTML = `<div class="msg">${T('Завантажую…', 'Loading…')}</div>`;
   $('go').disabled = true;
@@ -386,7 +409,7 @@ async function run() {
     const players = await Promise.all(ids.map(id => loadPlayer(id, season)));
     const anyGames = players.some(p => p.res.games);
     out.innerHTML =
-      (anyGames ? `<div class="chart"><h3>${T('Рейтинг за іграми (тільки Ability Draft)', 'Rating by game (Ability Draft only)')}</h3>${chart(players)}</div>` : '') +
+      (anyGames ? `<div class="chart"><h3>${T('Рейтинг за іграми', 'Rating by game')} · ${modeName()}</h3>${chart(players)}</div>` : '') +
       `<div class="cards">${players.map((p, i) => card(p, COLORS[i % COLORS.length])).join('')}</div>`;
   } catch (e) {
     out.innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`;
@@ -454,8 +477,8 @@ async function loadLeaderboard() {
   const rows = (await Promise.all(LEADERBOARD.map(id => loadPlayer(String(id), season).catch(() => null)))).filter(Boolean);
   rows.sort((a, b) => (b.res.calibrated - a.res.calibrated) || (b.res.rating - a.res.rating) || (b.res.games - a.res.games));
   const showAll = false;
-  box.innerHTML = `<div class="hist lb"><h3>${T('Таблиця лідерів', 'Leaderboard')}</h3><table>
-    <tr><th>#</th><th>${T('Гравець', 'Player')}</th><th>${T('Рейтинг', 'Rating')}</th><th>W / L</th><th class="hide-m">${T('Вінрейт', 'Win rate')}</th><th class="hide-m">${T('Остання гра AD', 'Last AD game')}</th></tr>` +
+  box.innerHTML = `<div class="hist lb"><h3>${T('Таблиця лідерів', 'Leaderboard')} · ${modeName()}</h3><table>
+    <tr><th>#</th><th>${T('Гравець', 'Player')}</th><th>${T('Рейтинг', 'Rating')}</th><th>W / L</th><th class="hide-m">${T('Вінрейт', 'Win rate')}</th><th class="hide-m">${T('Остання гра', 'Last game')}</th></tr>` +
     rows.map((p, i) => {
       const r = p.res, cal = r.calibrated || showAll;
       return `<tr class="row ${r.calibrated ? 'top' + (i + 1) : ''}" data-id="${p.accId}">
@@ -472,6 +495,25 @@ async function loadLeaderboard() {
 }
 
 let lbLoaded = false;
+let MODE_KEY = 'ad';
+function modeName() { return GAME_MODES[MODE_KEY].name; }
+function setMode(k, rerun) {
+  if (!GAME_MODES[k]) k = 'ad';
+  MODE_KEY = k; CFG.MODES = GAME_MODES[k].ids;
+  try { localStorage.setItem('mode', k); } catch {}
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === k));
+  $('title').textContent = modeName() + ' Rating';
+  document.title = modeName() + ' Rating';
+  $('rules').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
+  $('rules-lb').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game`);
+  const q = new URLSearchParams(location.search);
+  if (k === 'ad') q.delete('mode'); else q.set('mode', k);
+  const qs = q.toString(); window.history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+  if (!rerun) return;
+  lbLoaded = false;
+  if ($('view-lb').classList.contains('on')) { lbLoaded = true; loadLeaderboard(); }
+  if ($('ids').value) run();
+}
 function showView(v) {
   document.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'view-' + v));
@@ -496,11 +538,15 @@ function showView(v) {
   $('from').innerHTML = opts; $('from-lb').innerHTML = opts;
   $('from').value = SEASONS.some(x => String(x.n) === p.get('season')) ? p.get('season') : String(SEASONS[SEASONS.length - 1].n);
   $('ids').value = p.get('id') || '';
+  $('modes').innerHTML = Object.entries(GAME_MODES).map(([k, m]) => `<button type="button" class="mode" data-mode="${k}">${m.name}</button>`).join('');
+  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
+  let startMode = p.get('mode'); if (!startMode) { try { startMode = localStorage.getItem('mode'); } catch {} }
+  setMode(startMode || 'ad', false);
   $('from-lb').value = $('from').value;
-  $('rules-lb').textContent = T(`Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `Ability Draft only · start ${CFG.START} · ±${CFG.DELTA} per game`);
+  $('rules-lb').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game`);
   document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
   $('from-lb').addEventListener('change', () => { $('from').value = $('from-lb').value; lbLoaded = true; loadLeaderboard(); if ($('ids').value) run(); });
-  $('rules').textContent = T(`Тільки Ability Draft · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `Ability Draft only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
+  $('rules').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
   $('f').addEventListener('submit', e => { e.preventDefault(); run(); });
   $('ids').addEventListener('input', onIdsInput);
   $('ids').addEventListener('keydown', onIdsKey);
