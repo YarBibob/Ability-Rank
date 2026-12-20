@@ -134,7 +134,6 @@
     </ul>Посилання виду <code>steamcommunity.com/id/nick</code> (зі словом замість числа) поки не підтримується: введи нік або Friend ID з гри.</div>
   </details>
   <div class="opts">
-    <span><span data-en="Season:">Сезон:</span> <select id="from" class="season"></select></span>
     <span id="rules"></span>
   </div>
   </div>
@@ -144,7 +143,6 @@
 
   <section class="view" id="view-lb">
     <div class="lb-opts">
-      <span><span data-en="Season:">Сезон:</span> <select id="from-lb" class="season"></select></span>
       <span id="rules-lb"></span>
     </div>
     <div id="lb"></div>
@@ -208,23 +206,9 @@ const $ = id => document.getElementById(id);
 let heroes = null;
 
 function dateToTs(s) { return Math.floor(new Date(s + 'T00:00:00').getTime() / 1000); }
-// Сезон = пів року: 1 серпня – 31 січня, 1 лютого – 31 липня. Перший сезон — з 1 серпня 2026.
-const FIRST_SEASON = { y: 2026, m: 7 }; // місяць з 0: 7 = серпень
-function seasonList() {
-  const out = []; let y = FIRST_SEASON.y, m = FIRST_SEASON.m, n = 1;
-  while (new Date(y, m, 1) <= new Date()) {
-    const start = new Date(y, m, 1), end = new Date(y, m + 6, 1);
-    out.push({ n, start, end, fromTs: start.getTime() / 1000, toTs: end.getTime() / 1000 });
-    m += 6; if (m > 11) { m -= 12; y++; } n++;
-  }
-  return out;
-}
-const SEASONS = seasonList();
-function curSeason() { return SEASONS.find(x => String(x.n) === $('from').value) || SEASONS[SEASONS.length - 1]; }
-function seasonLabel(x) {
-  const f = d => d.toLocaleDateString(LOC, { day: '2-digit', month: '2-digit', year: 'numeric' });
-  return `${T('Сезон', 'Season')} ${x.n}: ${f(x.start)} – ${f(new Date(x.end - 864e5))}`;
-}
+// Рейтинг рахується з 1 вересня 2026 і далі без кінця (без сезонів).
+const SEASON = { fromTs: new Date(2026, 8, 1).getTime() / 1000, toTs: Infinity };
+function curSeason() { return SEASON; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 async function getJSON(url, opts) {
@@ -291,7 +275,7 @@ function card(p, color) {
   if (!p.found) note = T('Профіль з таким ID не знайдено. Перевір число (потрібен Friend ID або SteamID64).', 'No profile found for this ID. Check the number (Friend ID or SteamID64).');
   else if (!p.anyMatches) note = T('OpenDota не має жодного матчу цього гравця (ID правильний, профіль знайдено). Я щойно попросив OpenDota підтягнути історію. Зачекай хвилину й натисни «Показати» ще раз. Якщо знову порожньо, у Dota 2 вимкнено «Журнал матчів доступний усім» (Налаштування → Спільнота → Параметри). Увімкни, зіграй матч і натисни «Оновити матчі».', 'OpenDota has no matches for this player (the ID is valid, the profile exists). I just asked OpenDota to fetch the history. Wait a minute and press «Show» again. If it is still empty, «Expose Public Match Data» is off in Dota 2 (Settings → Options → Social tab). Turn it on, play a match and press «Refresh matches».');
   else if (!p.totalAD) note = T(`У OpenDota є матчі цього гравця, але жодного в режимі ${modeName()}.`, `OpenDota has matches for this player, but none in ${modeName()}.`);
-  else if (!r.games) note = T(`У цьому сезоні матчів ${modeName()} ще немає. Остання гра в цьому режимі: ${fmtDate(p.lastTs)}.`, `No ${modeName()} matches this season yet. Last game in this mode: ${fmtDate(p.lastTs)}.`);
+  else if (!r.games) note = T(`З 1 вересня 2026 матчів ${modeName()} ще немає. Остання гра в цьому режимі: ${fmtDate(p.lastTs)}.`, `No ${modeName()} matches since 1 September 2026 yet. Last game in this mode: ${fmtDate(p.lastTs)}.`);
   const form = last10.slice().reverse().map(h => `<span class="dot" style="background:var(${h.win ? '--win' : '--loss'})" title="${h.win ? 'W' : 'L'}"></span>`).join(' ');
   return `<div class="card">
     <div class="name">${p.avatar ? `<img src="${esc(p.avatar)}" alt="" style="height:36px;border-radius:50%">` : `<span class="dot" style="background:${color}"></span>`}
@@ -399,7 +383,7 @@ async function run() {
   }
   if (!ids.length) { out.innerHTML = `<div class="msg">${T('Введи нік або Dota ID (Friend ID) — число з профілю в грі.', 'Enter a nickname or Dota ID (Friend ID), the number from your in-game profile.')}</div>`; return; }
   const season = curSeason();
-  const q = new URLSearchParams({ id: ids.join(','), season: season.n });
+  const q = new URLSearchParams({ id: ids.join(',') });
   if (MODE_KEY !== 'ad') q.set('mode', MODE_KEY);
   window.history.replaceState(null, '', '?' + q);
   out.innerHTML = `<div class="msg">${T('Завантажую…', 'Loading…')}</div>`;
@@ -504,8 +488,8 @@ function setMode(k, rerun) {
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === k));
   $('title').textContent = modeName() + ' Rating';
   document.title = modeName() + ' Rating';
-  $('rules').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
-  $('rules-lb').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game`);
+  $('rules').textContent = T(`Тільки ${modeName()} · з 01.09.2026 · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · since 1 Sep 2026 · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
+  $('rules-lb').textContent = T(`Тільки ${modeName()} · з 01.09.2026 · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · since 1 Sep 2026 · start ${CFG.START} · ±${CFG.DELTA} per game`);
   const q = new URLSearchParams(location.search);
   if (k === 'ad') q.delete('mode'); else q.set('mode', k);
   const qs = q.toString(); window.history.replaceState(null, '', qs ? '?' + qs : location.pathname);
@@ -534,26 +518,20 @@ function showView(v) {
     e.preventDefault(); try { localStorage.setItem('lang', a.dataset.l); } catch {}
     const q = new URLSearchParams(location.search); q.set('lang', a.dataset.l); location.search = q.toString(); }); });
   const p = new URLSearchParams(location.search);
-  const opts = SEASONS.slice().reverse().map(x => `<option value="${x.n}">${seasonLabel(x)}${x === SEASONS[SEASONS.length - 1] ? T(' (поточний)', ' (current)') : ''}</option>`).join('');
-  $('from').innerHTML = opts; $('from-lb').innerHTML = opts;
-  $('from').value = SEASONS.some(x => String(x.n) === p.get('season')) ? p.get('season') : String(SEASONS[SEASONS.length - 1].n);
   $('ids').value = p.get('id') || '';
   $('modes').innerHTML = Object.entries(GAME_MODES).map(([k, m]) => `<button type="button" class="mode" data-mode="${k}">${m.name}</button>`).join('');
   document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
   let startMode = p.get('mode'); if (!startMode) { try { startMode = localStorage.getItem('mode'); } catch {} }
   setMode(startMode || 'ad', false);
-  $('from-lb').value = $('from').value;
-  $('rules-lb').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game`);
+  $('rules-lb').textContent = T(`Тільки ${modeName()} · з 01.09.2026 · старт ${CFG.START} · ±${CFG.DELTA} за гру`, `${modeName()} only · since 1 Sep 2026 · start ${CFG.START} · ±${CFG.DELTA} per game`);
   document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-  $('from-lb').addEventListener('change', () => { $('from').value = $('from-lb').value; lbLoaded = true; loadLeaderboard(); if ($('ids').value) run(); });
-  $('rules').textContent = T(`Тільки ${modeName()} · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
+  $('rules').textContent = T(`Тільки ${modeName()} · з 01.09.2026 · старт ${CFG.START} · ±${CFG.DELTA} за гру · калібрування ${CFG.PLACEMENT} ігор`, `${modeName()} only · since 1 Sep 2026 · start ${CFG.START} · ±${CFG.DELTA} per game · ${CFG.PLACEMENT} calibration games`);
   $('f').addEventListener('submit', e => { e.preventDefault(); run(); });
   $('ids').addEventListener('input', onIdsInput);
   $('ids').addEventListener('keydown', onIdsKey);
   $('ac').addEventListener('mousedown', e => { const it = e.target.closest('.ac-item'); if (it) { e.preventDefault(); pickAc(+it.dataset.i); } });
   document.addEventListener('click', e => { if (!e.target.closest('.ac-wrap')) closeAc(); });
   $('refresh').addEventListener('click', refreshMatches);
-  $('from').addEventListener('change', () => { $('from-lb').value = $('from').value; lbLoaded = false; if ($('ids').value) run(); });
   if ($('ids').value) run();
   if (p.get('view') === 'lb') showView('lb');
 })();
